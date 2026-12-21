@@ -1,0 +1,29 @@
+{{base;drivers/of/base.c;1366}}
+/soc/dispsys-config@14000000: could not get #interconnect-cells for /interconnect
+/soc/disp-ovl0-4l@14002000: could not get #interconnect-cells for /interconnect
+/soc/disp-ovl1-4l@14003000: could not get #interconnect-cells for /interconnect
+/soc/msf@15810000: could not get #interconnect-cells for /interconnect
+/soc/vdec@16000000: could not get #interconnect-cells for /interconnect
+/soc/venc@17020000: could not get #interconnect-cells for /interconnect
+/soc/pda@1a0b0000: could not get #interconnect-cells for /interconnect
+/soc/mdp-cmdq@1f01a000: could not get #interconnect-cells for /interconnect
+{{core;drivers/base/core.c;5074}}
+mtk-dvfsrc 1c00f000.dvfsrc: error -ENXIO: IRQ index 0 not found
+mtk-vcodec-dec 16000000.vdec: error -ENXIO: IRQ index 1 not found
+mtk-vcodec-dec 16000000.vdec: error -ENXIO: IRQ index 2 not found
+mtk-vcodec-dec 16000000.vdec: error -ENXIO: IRQ index 3 not found
+mtk-vcodec-dec 16000000.vdec: error -ENXIO: IRQ index 4 not found
+mtk-vcodec-enc 17020000.venc: error -ENXIO: IRQ index 1 not found
+{{mtk_gpufreq_wrapper;drivers/gpu/mediatek/gpufreq/v2/gpufreq_history.c;44}}
+[GPU/FREQ][ERROR]@gpufreq_history_get_reg_idx: fail to find gpufreq reg-names: sysram_mfg_history
+{{mtk_gpufreq_wrapper;drivers/gpu/mediatek/gpufreq/v2/gpufreq_history.c;98}}
+[GPU/FREQ][ERROR]@gpufreq_history_init: fail to ioremap sysram_mfg_history
+{{mtk_gpufreq_wrapper;drivers/gpu/mediatek/gpufreq/v2/gpufreq_debug.c;1120}}
+[GPU/FREQ][ERROR]@gpufreq_debug_init: fail to init gpufreq history
+{{erofs;fs/erofs/super.c;35}}
+erofs: (device dm-6): erofs_read_superblock: cannot find valid erofs superblock
+erofs: (device dm-4): erofs_read_superblock: cannot find valid erofs superblock
+erofs: (device dm-8): erofs_read_superblock: cannot find valid erofs superblock
+erofs: (device dm-10): erofs_read_superblock: cannot find valid erofs superblock
+{{proton_pack;arch/arm64/kernel/proton-pack.c;1213}}
+WARNING: Unprivileged eBPF is enabled, data leaks possible via Spectre v2 BHB attacks!
