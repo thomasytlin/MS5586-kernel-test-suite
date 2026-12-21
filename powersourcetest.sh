@@ -12,7 +12,6 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 ##############################################
 # Load Configuration
 ##############################################
@@ -45,7 +44,7 @@ run_DC12V_test() {
     ##############################################
     # Step 1: Read GPIO value
     ##############################################
-    VALUE=$(gpioget "$GPIO_CHIP" "$line" 2>/dev/null)
+    VALUE=$(gpioget "$GPIO_CHIP" "$line" 2> /dev/null)
 
     if [ $? -ne 0 ]; then
         log "[x] $test_name failed: Unable to read GPIO."
@@ -55,58 +54,57 @@ run_DC12V_test() {
 
     log "[.] Read GPIO value = $VALUE"
 
-##############################################
-# Step 2: Determine power source & pass condition
-##############################################
-COND=$(echo "$PASS_CONDITION" | tr 'A-Z' 'a-z')
+    ##############################################
+    # Step 2: Determine power source & pass condition
+    ##############################################
+    COND=$(echo "$PASS_CONDITION" | tr 'A-Z' 'a-z')
 
-if [ "$VALUE" -eq 0 ]; then
-    DETECTED="12V"
-else
-    DETECTED="POE"
-fi
-OVERALL_POWER="$DETECTED"
+    if [ "$VALUE" -eq 0 ]; then
+        DETECTED="12V"
+    else
+        DETECTED="POE"
+    fi
+    OVERALL_POWER="$DETECTED"
 
-log "[.] Detected power source = $DETECTED"
-log "[.] Pass condition       = $PASS_CONDITION"
+    log "[.] Detected power source = $DETECTED"
+    log "[.] Pass condition       = $PASS_CONDITION"
 
-case "$COND" in
-    "12v")
-        if [ "$VALUE" -eq 0 ]; then
-            log "[v] PASS: Expected 12V, detected 12V"
-            add_report "$test_name" "PASS" "12V_MATCH"
+    case "$COND" in
+        "12v")
+            if [ "$VALUE" -eq 0 ]; then
+                log "[v] PASS: Expected 12V, detected 12V"
+                add_report "$test_name" "PASS" "12V_MATCH"
+                return 0
+            else
+                log "[x] FAIL: Expected 12V, detected POE"
+                add_report "$test_name" "FAIL" "EXPECT_12V_BUT_POE"
+                return 1
+            fi
+            ;;
+        "poe")
+            if [ "$VALUE" -eq 1 ]; then
+                log "[v] PASS: Expected POE, detected POE"
+                add_report "$test_name" "PASS" "POE_MATCH"
+                return 0
+            else
+                log "[x] FAIL: Expected POE, detected 12V"
+                add_report "$test_name" "FAIL" "EXPECT_POE_BUT_12V"
+                return 1
+            fi
+            ;;
+        "x")
+            log "[v] PASS: Auto mode (X), detected $DETECTED"
+            add_report "$test_name" "PASS" "AUTO_DETECT_$DETECTED"
             return 0
-        else
-            log "[x] FAIL: Expected 12V, detected POE"
-            add_report "$test_name" "FAIL" "EXPECT_12V_BUT_POE"
+            ;;
+        *)
+            log "[x] FAIL: Unknown pass_condition = $PASS_CONDITION"
+            add_report "$test_name" "FAIL" "INVALID_PASS_CONDITION"
             return 1
-        fi
-        ;;
-    "poe")
-        if [ "$VALUE" -eq 1 ]; then
-            log "[v] PASS: Expected POE, detected POE"
-            add_report "$test_name" "PASS" "POE_MATCH"
-            return 0
-        else
-            log "[x] FAIL: Expected POE, detected 12V"
-            add_report "$test_name" "FAIL" "EXPECT_POE_BUT_12V"
-            return 1
-        fi
-        ;;
-    "x")
-        log "[v] PASS: Auto mode (X), detected $DETECTED"
-        add_report "$test_name" "PASS" "AUTO_DETECT_$DETECTED"
-        return 0
-        ;;
-    *)
-        log "[x] FAIL: Unknown pass_condition = $PASS_CONDITION"
-        add_report "$test_name" "FAIL" "INVALID_PASS_CONDITION"
-        return 1
-        ;;
-esac
+            ;;
+    esac
 
 }
-
 
 ##############################################
 # Main Entry Point
@@ -126,7 +124,6 @@ main() {
 
     return "$overall_status"
 }
-
 
 # Execute
 main "$@"

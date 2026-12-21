@@ -20,7 +20,6 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 ##############################################
 # BT_HCI
 # Check whether Bluetooth HCI device (hci0) exists
@@ -37,13 +36,12 @@ BT_HCI() {
     return 0
 }
 
-
 ##############################################
 # BT_Transport
 # Verify Bluetooth transport type (USB / UART)
 ##############################################
 BT_Transport() {
-    modalias=$(cat /sys/class/bluetooth/hci0/device/modalias 2>/dev/null)
+    modalias=$(cat /sys/class/bluetooth/hci0/device/modalias 2> /dev/null)
 
     if [ -z "$modalias" ]; then
         log "[x] BT_Transport FAIL (modalias missing)"
@@ -52,8 +50,8 @@ BT_Transport() {
     fi
 
     if echo "$modalias" | grep -q "^usb:"; then
-        vidpid=$(echo "$modalias" \
-                 | sed -n 's/.*v\([0-9a-fA-F]\+\)p\([0-9a-fA-F]\+\).*/\1:\2/p')
+        vidpid=$(echo "$modalias" |
+            sed -n 's/.*v\([0-9a-fA-F]\+\)p\([0-9a-fA-F]\+\).*/\1:\2/p')
 
         log "[v] BT_Transport PASS: USB ($vidpid)"
         #add_report "BT_Transport" "PASS" \
@@ -66,13 +64,12 @@ BT_Transport() {
     return 1
 }
 
-
 ##############################################
 # BT_Device_Link
 # Check whether hci0 is linked to a physical device
 ##############################################
 BT_Device_Link() {
-    link=$(readlink /sys/class/bluetooth/hci0/device 2>/dev/null)
+    link=$(readlink /sys/class/bluetooth/hci0/device 2> /dev/null)
 
     if [ -z "$link" ]; then
         log "[x] BT_Device_Link FAIL (no device link)"
@@ -88,13 +85,12 @@ BT_Device_Link() {
     return 0
 }
 
-
 ##############################################
 # BT_RFKill
 # Check rfkill state (blocked / unblocked)
 ##############################################
 BT_RFKill() {
-    state=$(cat /sys/class/bluetooth/hci0/rfkill0/state 2>/dev/null)
+    state=$(cat /sys/class/bluetooth/hci0/rfkill0/state 2> /dev/null)
 
     if [ "$state" = "1" ]; then
         log "[v] BT_RFKill PASS (unblocked)"
@@ -107,7 +103,6 @@ BT_RFKill() {
     return 1
 }
 
-
 ##############################################
 # BT_enable
 # Enable Bluetooth via Android framework
@@ -115,7 +110,7 @@ BT_RFKill() {
 BT_enable() {
     clear_dmesg_buffer
 
-    /system/bin/cmd bluetooth_manager enable >/dev/null 2>&1
+    /system/bin/cmd bluetooth_manager enable > /dev/null 2>&1
     ret=$?
 
     capture_dmesg_to_log BT_enable
@@ -144,9 +139,9 @@ BT_Check_device_present() {
     local elapsed=0
 
     while [ $elapsed -lt $timeout ]; do
-        connected=$(dumpsys bluetooth_manager 2>/dev/null \
-                    | grep -E "mDevice: .* name=.* state=Connected" \
-                    | grep -i "$BT_CHECK_DEVICE_MAC")
+        connected=$(dumpsys bluetooth_manager 2> /dev/null |
+            grep -E "mDevice: .* name=.* state=Connected" |
+            grep -i "$BT_CHECK_DEVICE_MAC")
 
         if [ -n "$connected" ]; then
             log "[v] BT_Check_device_present PASS: '$BT_CHECK_DEVICE_NAME' connected"
@@ -180,10 +175,10 @@ BT_Check_device_present2() {
     local elapsed=0
 
     while [ $elapsed -lt $timeout ]; do
-        connected=$(dumpsys bluetooth_manager 2>/dev/null \
-                    | grep -A 10 "Bonded devices:" \
-                    | grep -E "\[" \
-                    | grep -i "$BT_CHECK_DEVICE_MAC")
+        connected=$(dumpsys bluetooth_manager 2> /dev/null |
+            grep -A 10 "Bonded devices:" |
+            grep -E "\[" |
+            grep -i "$BT_CHECK_DEVICE_MAC")
 
         if [ -n "$connected" ]; then
             log "[v] BT_Check_device_present PASS: '$BT_CHECK_DEVICE_NAME' found"
@@ -206,9 +201,9 @@ BT_Check_device_present2() {
 
 ##############################################
 # BT_Scan
-# 啟動 BluetoothActivity 執行藍牙掃描
-# 結果由 Activity 寫入 /sdcard/BluetoothActivity_result.txt
-# 內容為 "PASS" 或 "Fail"
+# Launch BluetoothActivity to perform a Bluetooth scan.
+# The Activity writes the result to /sdcard/BluetoothActivity_result.txt.
+# The result is either "PASS" or "Fail".
 ##############################################
 BT_Scan() {
     local result_file="/sdcard/BluetoothActivity_result.txt"
@@ -218,22 +213,22 @@ BT_Scan() {
 
     log "[*] BT_Scan: launching BluetoothActivity..."
 
-    # 清除上次殘留的結果檔
+    # Remove the result file left by the previous run
     rm -f "$result_file"
 
-    # 發送 broadcast 觸發掃描流程
+    # Send a broadcast to trigger the scan flow
     /system/bin/am broadcast \
         -a com.msi.systest.START_BT_SCAN \
-        >/dev/null 2>&1
+        > /dev/null 2>&1
 
-    # 啟動 BluetoothActivity
+    # Launch BluetoothActivity
     /system/bin/am start \
         -n com.msi.systest/com.msi.systest.BluetoothActivity \
         --es locale ENGLISH \
         --es type BluetoothActivity \
-        >/dev/null 2>&1
+        > /dev/null 2>&1
 
-    # 輪詢等待 Activity 寫出結果檔
+    # Poll until the Activity writes the result file
     while [ $elapsed -lt $timeout ]; do
         if [ -f "$result_file" ]; then
             result=$(cat "$result_file" | tr -d '[:space:]')
@@ -293,7 +288,7 @@ BT_Scan() {
 # (Modified to read from bt_config.conf)
 ##############################################
 BT_MAC() {
-    clear_dmesg_buffer    
+    clear_dmesg_buffer
     local config_file="/data/misc/bluedroid/bt_config.conf"
     # 1. Check whether the config file exists
     if [ ! -f "$config_file" ]; then
@@ -333,8 +328,8 @@ run_BT_test() {
         #add_report "BT_Transport"   "FAIL" "hci_device_not_present"
         #add_report "BT_Device_Link" "FAIL" "hci_device_not_present"
         #add_report "BT_RFKill"      "FAIL" "hci_device_not_present"
-        add_report "BT_enable"      "FAIL" "hci_device_not_present"
-        add_report "BT_MAC"         "FAIL" "hci_device_not_present"
+        add_report "BT_enable" "FAIL" "hci_device_not_present"
+        add_report "BT_MAC" "FAIL" "hci_device_not_present"
         #add_report "BT_Scan"   "FAIL" "hci_device_not_present"
         log "[x] !!!!!! Bluetooth Overall: [FAIL] !!!!!!"
         return 1
@@ -342,12 +337,12 @@ run_BT_test() {
 
     result=0
 
-    BT_Transport   || result=1
+    BT_Transport || result=1
     BT_Device_Link || result=1
     # BT_RFKill      || result=1
-    BT_enable      || result=1
-    #BT_Check_device_present  || result=1   # ← 新增這行
-    BT_MAC         || result=1
+    BT_enable || result=1
+    #BT_Check_device_present || result=1 # Added line
+    BT_MAC || result=1
     #BT_Scan        || result=1
     if [ $result -eq 0 ]; then
         log "[v] ****** Bluetooth Overall: [PASS] *******"
@@ -357,7 +352,6 @@ run_BT_test() {
 
     return $result
 }
-
 
 # Execute test
 run_BT_test

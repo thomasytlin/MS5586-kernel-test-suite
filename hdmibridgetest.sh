@@ -30,7 +30,7 @@ CH7217_FW_VER_TAIL="${CH7217_FW_VER_TAIL:-"022"}"
 check_edid() {
     local test_name="EDID_CHECK"
 
-#    log "[.] A. Check EDID"
+    #    log "[.] A. Check EDID"
 
     if [ ! -x "$MODETEST" ]; then
         log "[x] modetest not found: $MODETEST"
@@ -38,7 +38,7 @@ check_edid() {
         return
     fi
 
-#    log "[.] Run modetest"
+    #    log "[.] Run modetest"
     "$MODETEST" -M mediatek -c > "$EDID_INFO" 2>&1
     RET=$?
 
@@ -63,7 +63,7 @@ check_edid() {
 check_dpms() {
     local test_name="DPMS_CHECK"
 
-#    log "[.] B. Check DPMS"
+    #    log "[.] B. Check DPMS"
 
     if [ ! -f "$DPMS_NODE" ]; then
         log "[x] DPMS node not found"
@@ -71,8 +71,8 @@ check_dpms() {
         return
     fi
 
-    DPMS_VAL=$(cat "$DPMS_NODE"  2>&1)
- #   log "[.] DPMS value: $DPMS_VAL"
+    DPMS_VAL=$(cat "$DPMS_NODE" 2>&1)
+    #   log "[.] DPMS value: $DPMS_VAL"
 
     if [ "$DPMS_VAL" = "On" ]; then
         add_report "$test_name" "PASS" "dpms_on"
@@ -131,10 +131,10 @@ panel_check() {
     local test_name="PANEL_STATUS_TEST"
     local start_time=$(date +%s)
 
-#    log "[.] Waiting panel connected (timeout ${TIMEOUT}s)"
+    #    log "[.] Waiting panel connected (timeout ${TIMEOUT}s)"
 
     while true; do
-        STATUS=$(cat "$PANEL_STATUS_NODE" 2>/dev/null | tr 'A-Z' 'a-z')
+        STATUS=$(cat "$PANEL_STATUS_NODE" 2> /dev/null | tr 'A-Z' 'a-z')
 
         if [ "$STATUS" = "1" ]; then
             log "[v] Panel connected"
@@ -189,19 +189,19 @@ desktop_test() {
 ##############################################
 sound_test() {
     local test_name="SOUND_TEST"
-local TIMEOUT_SEC=20  # timeout in seconds
-    
-    tinymix -D 0 'I2SOUT0_CH1 DL0_CH1' 1 >/dev/null 2>&1
-    tinymix -D 0 'I2SOUT0_CH2 DL0_CH2' 1 >/dev/null 2>&1
+    local TIMEOUT_SEC=20 # timeout in seconds
+
+    tinymix -D 0 'I2SOUT0_CH1 DL0_CH1' 1 > /dev/null 2>&1
+    tinymix -D 0 'I2SOUT0_CH2 DL0_CH2' 1 > /dev/null 2>&1
 
     #log "[.] Play test sound"
     log "[.] Play test sound automatically for ${TIMEOUT_SEC}s"
-    tinyplay "$TEST_SOUND" -D 0 -d 0 >/dev/null 2>&1 &
+    tinyplay "$TEST_SOUND" -D 0 -d 0 > /dev/null 2>&1 &
     PLAY_PID=$!
     # Check if the playback started successfully
     sleep 0.5
     # Verify tinyplay started (PID exists)
-    if ! kill -0 $PLAY_PID 2>/dev/null; then
+    if ! kill -0 $PLAY_PID 2> /dev/null; then
         log "[x] Failed to start tinyplay"
         add_report "$test_name" "FAIL" "Playback engine error"
         return 1
@@ -239,9 +239,9 @@ local TIMEOUT_SEC=20  # timeout in seconds
     #    esac
     #done
 
-    tinymix -D 0 'I2SOUT0_CH1 DL0_CH1' 0 >/dev/null 2>&1
-    tinymix -D 0 'I2SOUT0_CH2 DL0_CH2' 0 >/dev/null 2>&1
-    log "[v] Sound test sequence completed"    
+    tinymix -D 0 'I2SOUT0_CH1 DL0_CH1' 0 > /dev/null 2>&1
+    tinymix -D 0 'I2SOUT0_CH2 DL0_CH2' 0 > /dev/null 2>&1
+    log "[v] Sound test sequence completed"
     add_report "$test_name" "PASS" "sound pass"
 }
 
@@ -254,16 +254,16 @@ check_5k_resolution() {
 
     # 1. Force trigger detection (with retry logic)
     log "[.] Triggering status node: $status_node"
-    echo on > "$status_node" 2>/dev/null
+    echo on > "$status_node" 2> /dev/null
     sync
     sleep 3 # increase to 3 seconds to allow system response
 
     # 2. Core debug: check file status
     log "[.] Debug: Checking file existence via ls..."
-    if ! ls "$target_node" >/dev/null 2>&1; then
+    if ! ls "$target_node" > /dev/null 2>&1; then
         log "[x] FATAL: File $target_node is NOT visible to the script!"
         # Try reading the content directly to see if it bypasses the issue
-        local test_cat=$(cat "$target_node" 2>/dev/null)
+        local test_cat=$(cat "$target_node" 2> /dev/null)
         if [ -z "$test_cat" ]; then
             add_report "$test_name" "FAIL" "node_invisible_or_empty"
             return 1
@@ -272,13 +272,13 @@ check_5k_resolution() {
 
     # 3. Execute content check
     log "[.] Debug: Searching for 5120x in modes list..."
-    if grep -q "5120x" "$target_node" 2>/dev/null; then
+    if grep -q "5120x" "$target_node" 2> /dev/null; then
         log "[v] 5K resolution (5120x) detected!"
         add_report "$test_name" "PASS" "5k_detected"
         return 0
     else
         # Capture the first line of modes and write it to the report for debugging
-        local current_top=$(head -n 1 "$target_node" 2>/dev/null)
+        local current_top=$(head -n 1 "$target_node" 2> /dev/null)
         log "[x] 5120x not found. Top resolution is: $current_top"
         add_report "$test_name" "FAIL" "no_5k_match(top:$current_top)"
         return 1
@@ -309,7 +309,7 @@ main() {
 
     check_edid
     check_dpms
-    check_5k_resolution  # 這裡會跑 echo on 並 grep 5120x    
+    check_5k_resolution # This runs echo on and greps for 5120x
     check_ch721_fw
     panel_check
     #desktop_test

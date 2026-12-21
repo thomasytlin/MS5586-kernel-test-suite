@@ -23,13 +23,11 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 ##############################################
 # DMESG Monitoring Configuration
 ##############################################
 
 KNOWN_ERRORS_FILE="/sdcard/Download/mtk_known_errors.txt"
-
 
 ##############################################
 # Helper: Capture unknown severity-3 dmesg messages
@@ -46,7 +44,6 @@ run_dmesg_capture() {
     [ "$ret" -eq 0 ] && return 1
     return 2
 }
-
 
 ##############################################
 # Main DMESG Monitor Test
@@ -74,7 +71,6 @@ run_dmesg_monitor_test() {
     return 1
 }
 
-
 ##############################################
 # DMESG Test Entry Point
 ##############################################
@@ -97,7 +93,6 @@ run_dmesg_test() {
 
     return $result
 }
-
 
 ##############################################
 # Main Entry Point

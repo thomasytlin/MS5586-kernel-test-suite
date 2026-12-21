@@ -58,8 +58,7 @@ adb shell -tt "sh ${SUITE_DIR}/Test_kernel.sh"
 #echo "[6] Pulling Reports..."
 TIMESTAMP=$(date +%Y%m%d_%H%M)
 mkdir -p ./reports/${TIMESTAMP}
-adb pull ${REPORT_DIR}/report.csv ./reports/${TIMESTAMP}/ 2>/dev/null
-adb pull ${REPORT_DIR}/report.html ./reports/${TIMESTAMP}/ 2>/dev/null
+adb pull ${REPORT_DIR}/report.csv ./reports/${TIMESTAMP}/ 2> /dev/null
+adb pull ${REPORT_DIR}/report.html ./reports/${TIMESTAMP}/ 2> /dev/null
 
 echo "Done. Reports saved to ./reports/${TIMESTAMP}"
-

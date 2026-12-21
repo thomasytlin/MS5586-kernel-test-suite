@@ -32,12 +32,12 @@ read_sysfs() {
 
     if [ ! -r "$file" ]; then
         echo "ERR:not_readable:$file"
-        ls -l "$file" 2>/dev/null
+        ls -l "$file" 2> /dev/null
         return 2
     fi
 
     local val
-    val=$(cat "$file" 2>/dev/null)
+    val=$(cat "$file" 2> /dev/null)
     if [ $? -ne 0 ] || [ -z "$val" ]; then
         echo "ERR:read_fail:$file"
         return 3
@@ -63,8 +63,7 @@ dump_ina219_debug() {
         "$INA219_VOLTAGE_NODE" \
         "$INA219_VOLTAGE1_NODE" \
         "$INA219_CURRENT_NODE" \
-        "$INA219_POWER_NODE"
-    do
+        "$INA219_POWER_NODE"; do
         if [ -e "$n" ]; then
             echo "OK: $n ($(ls -l "$n" | awk '{print $1,$3,$4}'))"
         else

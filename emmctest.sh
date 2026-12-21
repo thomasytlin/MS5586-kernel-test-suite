@@ -12,7 +12,6 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 run_emmc_size_check() {
     local FN="run_emmc_size_check"
     local size_path="/sys/block/mmcblk0/size"
@@ -56,7 +55,7 @@ run_emmc_rw_basic_test() {
     fi
 
     log "[$FN] Copying eMMC test file"
-    dd if="$FILE_PATH" of="$FILE_COPY_PATH" conv=fsync >/dev/null 2>&1
+    dd if="$FILE_PATH" of="$FILE_COPY_PATH" conv=fsync > /dev/null 2>&1
     ret=$?
 
     if [ $ret -ne 0 ]; then
@@ -66,7 +65,7 @@ run_emmc_rw_basic_test() {
     fi
 
     log "[$FN] Comparing eMMC test files"
-    cmp "$FILE_PATH" "$FILE_COPY_PATH" >/dev/null 2>&1
+    cmp "$FILE_PATH" "$FILE_COPY_PATH" > /dev/null 2>&1
     ret=$?
 
     if [ $ret -ne 0 ]; then
@@ -79,7 +78,6 @@ run_emmc_rw_basic_test() {
     add_report "$FN" "PASS" "eMMC basic read/write test passed."
     return 0
 }
-
 
 ### main entry.
 main() {

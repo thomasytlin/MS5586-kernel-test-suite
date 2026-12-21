@@ -23,7 +23,6 @@ LOG_PATH="$BASE_PATH/log"
 REPORT_PATH="$BASE_PATH/report"
 CONF_FILE="$BASE_PATH/test_config.conf"
 
-
 #############################################
 # Load External Configuration (if present)
 #############################################
@@ -33,7 +32,6 @@ else
     echo "[WARN] test_config.conf not found, using default values"
 fi
 
-
 #############################################
 # Prepare Output Directories
 #############################################
@@ -42,14 +40,12 @@ prepare_dirs() {
     [ ! -d "$REPORT_PATH" ] && mkdir -p "$REPORT_PATH"
 }
 
-
 #############################################
 # Report File Paths
 #############################################
 CSV_REPORT="$REPORT_PATH/report.csv"
 HTML_REPORT="$REPORT_PATH/report.html"
 XML_REPORT="$REPORT_PATH/report.xml"
-
 
 #############################################
 # HTML Report Engine
@@ -58,7 +54,7 @@ XML_REPORT="$REPORT_PATH/report.xml"
 init_html_report() {
     prepare_dirs
 
-    cat > "$HTML_REPORT" <<EOF
+    cat > "$HTML_REPORT" << EOF
 <html>
 <head>
     <title>GOD Kernel Test Suite Report</title>
@@ -113,7 +109,6 @@ init_html_report() {
 EOF
 }
 
-
 #############################################
 # HTML Helpers
 #############################################
@@ -123,12 +118,10 @@ add_category() {
     echo "<tr><td colspan='3' style='font-weight:bold;'>${title}</td></tr>" >> "$HTML_REPORT"
 }
 
-
 add_section_header() {
     local title="$1"
     echo "<tr><td colspan='3' class='section-header'>${title}</td></tr>" >> "$HTML_REPORT"
 }
-
 
 # Remove existing HTML row for the same test item
 html_remove_item() {
@@ -139,8 +132,6 @@ html_remove_item() {
     sed -i "/<tr[^>]*>.*<td>${item}<\/td>/d" "$HTML_REPORT"
 }
 
-
-
 finalize_html_report() {
     local pass_count
     local fail_count
@@ -150,7 +141,7 @@ finalize_html_report() {
     fail_count=$(grep ",FAIL" "$CSV_REPORT" | wc -l)
     total=$((pass_count + fail_count))
 
-cat >> "$HTML_REPORT" <<EOF
+    cat >> "$HTML_REPORT" << EOF
 </table>
 <br/><br/><br/>
 
@@ -193,7 +184,7 @@ html_refresh_summary() {
     sed -i '/<!-- SUMMARY_START -->/,/<!-- SUMMARY_END -->/d' "$HTML_REPORT"
 
     # Append updated summary block
-    cat >> "$HTML_REPORT" <<EOF
+    cat >> "$HTML_REPORT" << EOF
 <!-- SUMMARY_START -->
 <table>
 <tr class='summary-header'>
@@ -220,11 +211,9 @@ init_xml_report() {
     echo "<TestInfo>" > "$XML_REPORT"
 }
 
-
 finalize_xml_report() {
     echo "</TestInfo>" >> "$XML_REPORT"
 }
-
 
 # Remove existing XML TestItem with the same key
 xml_remove_item() {
@@ -233,7 +222,6 @@ xml_remove_item() {
 
     sed -i "/<TestItem Key=\"${item}\"/,/<\/TestItem>/d" "$XML_REPORT"
 }
-
 
 html_replace_row() {
     local item="$1"
@@ -291,12 +279,12 @@ add_report() {
     else
         # only allow append in run_all
         if [ -z "$TARGET" ]; then
-        	echo "$row" >> "$HTML_REPORT"
+            echo "$row" >> "$HTML_REPORT"
         else
-        	log "WARN: ${item} not found in existing HTML report, skip append (single mode)"
+            log "WARN: ${item} not found in existing HTML report, skip append (single mode)"
         fi
     fi
-    
+
     html_refresh_summary
 
     #
@@ -306,32 +294,27 @@ add_report() {
     echo "  <TestItem Key=\"${item}\">${detail}</TestItem>" >> "$XML_REPORT"
 }
 
-
-
 #############################################
 # Logging Utilities
 #############################################
 
 log() {
-    echo "[`date '+%H:%M:%S'`] $1"
+    echo "[$(date '+%H:%M:%S')] $1"
 }
-
 
 #############################################
 # dmesg Utilities
 #############################################
 
 clear_dmesg_buffer() {
-    dmesg -c >/dev/null 2>&1
+    dmesg -c > /dev/null 2>&1
 }
-
 
 capture_dmesg_to_log() {
     local tag="$1"
     prepare_dirs
     dmesg > "$LOG_PATH/dmesg_${tag}.log"
 }
-
 
 #############################################
 # Helper Utilities

@@ -19,13 +19,11 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 ##############################################
 # Configuration
 ##############################################
 BOOTPROF_PATH="${BOOTPROF_PATH:-/proc/bootprof}"
 BOOT_TIME_LIMIT_SEC="${BOOT_TIME_LIMIT_SEC:-60}"
-
 
 ##############################################
 # Helpers
@@ -34,12 +32,12 @@ dump_bootprof_log() {
     prepare_dirs
 
     if [ -r "$BOOTPROF_PATH" ]; then
-        cat "$BOOTPROF_PATH" > "$LOG_PATH/boottime_bootprof.log" 2>/dev/null
+        cat "$BOOTPROF_PATH" > "$LOG_PATH/boottime_bootprof.log" 2> /dev/null
     fi
 }
 
 get_bootprof_off_line() {
-    tail -n 2 "$BOOTPROF_PATH" 2>/dev/null | grep "OFF" | head -n 1
+    tail -n 2 "$BOOTPROF_PATH" 2> /dev/null | grep "OFF" | head -n 1
 }
 
 parse_boot_time_ms() {
@@ -56,7 +54,6 @@ parse_boot_time_ms() {
 is_number() {
     echo "$1" | grep -Eq '^[0-9]+([.][0-9]+)?$'
 }
-
 
 ##############################################
 # Boot Time Test
@@ -108,7 +105,6 @@ run_boot_time_test() {
         return 1
     fi
 }
-
 
 ##############################################
 # Main

@@ -22,12 +22,10 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 ##############################################
 # Load Configuration
 ##############################################
 EVENT_LIST="$BUTTON_EVENTS"
-
 
 ##############################################
 # Single Button Test
@@ -57,13 +55,12 @@ run_Button_test() {
 
     rm -f "$output_file"
 
-
     # -----------------------------------------------------
     # Core logic:
     #   Run getevent in background and return once EV_KEY
     #   is detected within the timeout window.
     # -----------------------------------------------------
-    getevent -lt "$dev_node" >"$output_file" 2>&1 &
+    getevent -lt "$dev_node" > "$output_file" 2>&1 &
     GETEVENT_PID=$!
 
     pressed=0
@@ -73,25 +70,23 @@ run_Button_test() {
         # Check whether any EV_KEY event appears
         if grep -q "EV_KEY" "$output_file"; then
             pressed=1
-            kill "$GETEVENT_PID" 2>/dev/null
+            kill "$GETEVENT_PID" 2> /dev/null
             break
         fi
     done
 
-
     # Timeout: no key pressed
     if [ "$pressed" -eq 0 ]; then
-        kill "$GETEVENT_PID" 2>/dev/null
+        kill "$GETEVENT_PID" 2> /dev/null
         END=$(date +%s)
 
         log "[x] $test_name failed: timeout (${BUTTON_TIMEOUT}s)"
         add_report "$test_name" "FAIL" \
-                   "No key event detected within ${BUTTON_TIMEOUT}s (manual press required)"
+            "No key event detected within ${BUTTON_TIMEOUT}s (manual press required)"
 
         rm -f "$output_file"
         return 1
     fi
-
 
     END=$(date +%s)
     log "[v] $test_name passed in $(($END - $START)) seconds."
@@ -100,7 +95,6 @@ run_Button_test() {
     rm -f "$output_file"
     return 0
 }
-
 
 ##############################################
 # Main Entry Point
@@ -115,7 +109,7 @@ main() {
             log "[i] Skipping Button_test for $dev (User requested)"
             continue
         fi
-        # ----------------------------    
+        # ----------------------------
         run_Button_test "$dev" || overall_status=1
     done
 
@@ -129,7 +123,6 @@ main() {
 
     return "$overall_status"
 }
-
 
 # Execute
 main "$@"

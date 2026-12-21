@@ -85,7 +85,7 @@ wait_until_rpm_stable() {
     local elapsed=0
 
     while [ "$(echo "$elapsed < $TIMEOUT_SEC" | bc)" -eq 1 ]; do
-        rpm=$(cat "$FAN_RPM_NODE" 2>/dev/null)
+        rpm=$(cat "$FAN_RPM_NODE" 2> /dev/null)
 
         if [ "$rpm" -ge "$min" ] && [ "$rpm" -le "$max" ]; then
             stable=$((stable + 1))
@@ -114,7 +114,7 @@ collect_rpm_samples() {
     local samples=""
 
     while [ $i -lt $POST_SAMPLE_COUNT ]; do
-        rpm=$(cat "$FAN_RPM_NODE" 2>/dev/null)
+        rpm=$(cat "$FAN_RPM_NODE" 2> /dev/null)
         samples="$samples $rpm"
         sleep "$CHECK_INTERVAL"
         i=$((i + 1))
@@ -127,9 +127,9 @@ collect_rpm_samples() {
 # Calculate Median
 ##############################################
 calc_median() {
-    echo "$@" | tr ' ' '\n' \
-        | sort -n \
-        | awk '
+    echo "$@" | tr ' ' '\n' |
+        sort -n |
+        awk '
             { a[NR]=$1 }
             END {
                 if (NR==0) exit 1
@@ -153,7 +153,7 @@ verify_pwm_level() {
     if ! wait_until_rpm_stable "$min" "$max"; then
         add_report "$label" "FAIL" \
             "RPM did not reach target range within ${TIMEOUT_SEC}s"
-        log "[!] $label FAIL: RPM did not reach target range within ${TIMEOUT_SEC}s"        
+        log "[!] $label FAIL: RPM did not reach target range within ${TIMEOUT_SEC}s"
         return 1
     fi
 
@@ -165,10 +165,9 @@ verify_pwm_level() {
 
     log "[i] $label median RPM = $median"
 
-
     if [ "$median" -lt "$min" ] || [ "$median" -gt "$max" ]; then
         add_report "$label" "FAIL" "RPM unstable (median=$median)"
-        log "[!] $label FAIL: RPM unstable or out of range (median=$median)"        
+        log "[!] $label FAIL: RPM unstable or out of range (median=$median)"
         return 1
     fi
 
@@ -185,11 +184,11 @@ auto_verify_mode() {
     verify_pwm_level "$PWM_FULL" "$RPM_FULL_MIN" "$RPM_FULL_MAX" "FAN_FULL" || exit 0
     CURRENT_FULL=$(cat "$FAN_RPM_NODE")
     #add_report "FAN_FULL" "PASS" "RPM: $CURRENT_FULL"
-    verify_pwm_level "$PWM_MID"  "$RPM_MID_MIN"  "$RPM_MID_MAX"  "FAN_MID"  || exit 0
+    verify_pwm_level "$PWM_MID" "$RPM_MID_MIN" "$RPM_MID_MAX" "FAN_MID" || exit 0
     CURRENT_MID=$(cat "$FAN_RPM_NODE")
     #add_report "FAN_MID" "PASS" "RPM: $CURRENT_MID"
     fan_set_duty "$PWM_OFF"
-    add_report "FAN SPEED" "PASS" "Full:$CURRENT_FULL, Mid:$CURRENT_MID"    
+    add_report "FAN SPEED" "PASS" "Full:$CURRENT_FULL, Mid:$CURRENT_MID"
     add_report "FAN" "PASS" "RPM convergence verification passed"
 }
 
@@ -217,14 +216,14 @@ auto_verify_mode
 case "$MODE" in
     MANUAL_VERIFY)
         ask_mode
-		ret=$?
-		echo "__EXIT_CODE__:$ret"
-		return 0
-        ;;
-    AUTO|"")
         ret=$?
-		echo "__EXIT_CODE__:$ret"
-		return 0
+        echo "__EXIT_CODE__:$ret"
+        return 0
+        ;;
+    AUTO | "")
+        ret=$?
+        echo "__EXIT_CODE__:$ret"
+        return 0
         ;;
     *)
         echo "Unknown mode: $MODE"

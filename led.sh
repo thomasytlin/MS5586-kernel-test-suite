@@ -29,32 +29,31 @@ run_Test_LED() {
     clear_dmesg_buffer
 
     for i in $(seq 1 "$LED_CYCLE_COUNT"); do
-        echo "$LED_BRIGHTNESS" > "$LED_RED_NODE" 2>/dev/null || {
+        echo "$LED_BRIGHTNESS" > "$LED_RED_NODE" 2> /dev/null || {
             add_report "$test_name" "FAIL" "RED_WRITE_FAIL"
             return 1
         }
         sleep 1
-        echo 10 > "$LED_RED_NODE" 2>/dev/null || return 1
+        echo 10 > "$LED_RED_NODE" 2> /dev/null || return 1
         sleep 1
 
-        echo "$LED_BRIGHTNESS" > "$LED_WHITE_NODE" 2>/dev/null || {
+        echo "$LED_BRIGHTNESS" > "$LED_WHITE_NODE" 2> /dev/null || {
             add_report "$test_name" "FAIL" "WHITE_WRITE_FAIL"
             return 1
         }
         sleep 1
-        echo 10 > "$LED_WHITE_NODE" 2>/dev/null || return 1
+        echo 10 > "$LED_WHITE_NODE" 2> /dev/null || return 1
         sleep 1
     done
 
     return 0
 }
 
-
 ##############################################
 # LED Test Wrapper
 ##############################################
 LED_Test() {
-    local TIMEOUT_SEC=10  # timeout in seconds
+    local TIMEOUT_SEC=10 # timeout in seconds
     clear_dmesg_buffer
 
     run_Test_LED
@@ -98,7 +97,6 @@ LED_Test() {
     #done
 }
 
-
 ##############################################
 # LED Test Entry Point
 ##############################################
@@ -117,7 +115,6 @@ run_LED_test() {
 
     return $ret
 }
-
 
 # Execute test
 run_LED_test

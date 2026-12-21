@@ -13,7 +13,6 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 run_ddr_capacity_check() {
     local mem_kb
     local min_kb max_kb
@@ -22,7 +21,7 @@ run_ddr_capacity_check() {
     min_kb=$((7 * 1024 * 1024))
     max_kb=$((8 * 1024 * 1024))
 
-    mem_kb="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null)"
+    mem_kb="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2> /dev/null)"
 
     if [ -z "$mem_kb" ]; then
         log "[run_ddr_capacity_check] failed to read MemTotal from /proc/meminfo"
@@ -64,7 +63,7 @@ run_ddr_speed_check() {
         return 1
     fi
 
-    freq_hz="$(cat "$freq_path" 2>/dev/null | tr -d '\n')"
+    freq_hz="$(cat "$freq_path" 2> /dev/null | tr -d '\n')"
 
     if [ -z "$freq_hz" ]; then
         log "[run_ddr_speed_check] failed to read max_freq"
@@ -87,7 +86,7 @@ run_ddr_memtester() {
     local FN="run_ddr_memtester"
 
     # Check the script execution status, referencing: https://linux.die.net/man/8/memtester
-    /data/local/tmp/memtester 100M $MEMTESTER_LOOPS 2>/dev/null
+    /data/local/tmp/memtester 100M $MEMTESTER_LOOPS 2> /dev/null
     ret=$?
 
     if [ $ret -ne 0 ]; then
@@ -103,7 +102,7 @@ run_ddr_memtester() {
 
 run_ddr_stressapptest() {
     local FN="run_ddr_stressapptest"
-    /data/local/tmp/stressapptest -s $STRESSTEST_SECONDS -M 2048 2>/dev/null
+    /data/local/tmp/stressapptest -s $STRESSTEST_SECONDS -M 2048 2> /dev/null
     ret=$?
 
     if [ $ret -ne 0 ]; then

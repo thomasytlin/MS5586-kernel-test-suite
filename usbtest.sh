@@ -12,7 +12,6 @@
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 source "$SCRIPT_DIR/test_common.sh"
 
-
 run_usb_controller_check() {
     local usb_root="/sys/bus/usb/devices"
     local expected=5
@@ -20,7 +19,7 @@ run_usb_controller_check() {
     local usb_list
 
     # Collect usbX nodes
-    usb_list="$(ls -d "$usb_root"/usb* 2>/dev/null | xargs -n1 basename | sort)"
+    usb_list="$(ls -d "$usb_root"/usb* 2> /dev/null | xargs -n1 basename | sort)"
     count="$(echo "$usb_list" | wc -l)"
 
     if [ "$count" -eq "$expected" ]; then
@@ -90,7 +89,7 @@ wait_for_usb_device() {
             add_report "$test_name" "PASS" "USB disk detected on $port_desc ($speed Mb/s)"
             return 0
         fi
-        
+
         sleep 1
         elapsed=$((elapsed + 1))
     done

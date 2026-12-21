@@ -29,7 +29,7 @@ run_cpu_name_path_check() {
 ### Compare soc id
 run_cpu_name_compare() {
     local soc_id
-    soc_id="$(cat "$SOC_ID_PATH" 2>/dev/null | tr -d '\n')"
+    soc_id="$(cat "$SOC_ID_PATH" 2> /dev/null | tr -d '\n')"
     if [ "$soc_id" = "$SOC_CPU_ID" ]; then
         log "[run_cpu_name_compare] soc_id name matched"
         add_report "run_cpu_name_compare" "PASS" "CPU name matches."
@@ -40,7 +40,6 @@ run_cpu_name_compare() {
         return 1
     fi
 }
-
 
 ### main entry.
 main() {

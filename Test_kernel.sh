@@ -45,14 +45,12 @@ if [ ! -f "$ITEM_CONF" ]; then
     exit 1
 fi
 
-
 #########################################
 # Global Settings
 #########################################
 
 # Default value (can be overridden by STOP_ON_FAIL in item.conf)
 STOP_ON_FAIL=0
-
 
 log "===================================="
 log "       Running Full Test Suite      "
@@ -73,7 +71,6 @@ else
     export XML_REPORT="$REPORT_DIR/report.xml"
 fi
 
-
 #########################################
 # Initialize Report Engines
 # - run_all  : generate fresh report
@@ -83,7 +80,6 @@ if [ -z "$TARGET" ] && [ "$IS_RETEST" != "1" ]; then
     init_html_report
     init_xml_report
 fi
-
 
 #########################################
 # Helper: Run Single Test Module
@@ -102,14 +98,13 @@ run_module() {
     rm -f "$tmp_out"
 
     # Execute test module with optional verify_mode argument
-    "$script" "$verify_mode" \
-        | tee "$tmp_out" >/dev/tty
+    "$script" "$verify_mode" |
+        tee "$tmp_out" > /dev/tty
 
     # Extract exit code from script output
     local ret
     ret=$(grep "__EXIT_CODE__" "$tmp_out" | awk -F: '{print $2}')
     sed -i '/__EXIT_CODE__/d' "$tmp_out"
-
 
     #########################################
     # MANUAL_VERIFY Mode
@@ -134,7 +129,6 @@ run_module() {
     return "$ret"
 }
 
-
 #########################################
 # Execute Test Items (from item.conf)
 #########################################
@@ -153,7 +147,6 @@ while IFS= read -r line; do
         \#*) continue ;;
     esac
 
-
     #########################################
     # Handle global configuration
     #########################################
@@ -165,7 +158,6 @@ while IFS= read -r line; do
             ;;
     esac
 
-
     #########################################
     # Parse test item definition
     # Format:
@@ -176,8 +168,8 @@ while IFS= read -r line; do
     script="$2"
     flag="$3"
     verify_mode="$4"
-	need_reboot="$5"
-	
+    need_reboot="$5"
+
     [ -z "$flag" ] && flag=1
     [ -z "$need_reboot" ] && need_reboot=0
 
@@ -193,7 +185,6 @@ while IFS= read -r line; do
     # Default enable flag
     [ -z "$flag" ] && flag=1
 
-
     #########################################
     # Resolve script path
     #########################################
@@ -202,7 +193,6 @@ while IFS= read -r line; do
     else
         script_path="$SCRIPT_DIR/$script"
     fi
-
 
     #########################################
     # Skip disabled test items
@@ -221,15 +211,13 @@ while IFS= read -r line; do
         log "[ ] Skip $name (NeedReboot=0)"
         continue
     fi
-	
 
     #########################################
     # Execute test module
     #########################################
     if [ -z "$TARGET" ] && [ "$IS_RETEST" != "1" ]; then
-		add_section_header "$name"
-	fi
-
+        add_section_header "$name"
+    fi
 
     run_module "$name" "$script_path" "$verify_mode"
     ret=$?
@@ -242,9 +230,8 @@ while IFS= read -r line; do
             break
         fi
     fi
-	
-done < "$ITEM_CONF"
 
+done < "$ITEM_CONF"
 
 #########################################
 # Final Result Summary
@@ -262,7 +249,6 @@ fi
 
 log "===================================="
 
-
 #########################################
 # Finalize Reports
 #########################################
@@ -271,11 +257,9 @@ if [ -z "$TARGET" ] && [ "$IS_RETEST" != "1" ]; then
     finalize_xml_report
 else
     # Phase2: only refresh summary if you have the function
-    if type html_refresh_summary >/dev/null 2>&1; then
+    if type html_refresh_summary > /dev/null 2>&1; then
         html_refresh_summary
     fi
 fi
-
-
 
 exit $TOTAL_RESULT

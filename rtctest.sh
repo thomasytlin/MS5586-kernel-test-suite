@@ -47,7 +47,7 @@ run_RTC_write_test() {
     ##############################################
     # Step 1: Read original RTC time
     ##############################################
-    OLD_TIME=$(hwclock -f "$dev_node" -r 2>/dev/null)
+    OLD_TIME=$(hwclock -f "$dev_node" -r 2> /dev/null)
     if [ $? -ne 0 ]; then
         log "[x] $test_name FAIL: cannot read original RTC."
         add_report "$test_name" "FAIL" "READ_ORIGINAL_FAIL"
@@ -59,7 +59,7 @@ run_RTC_write_test() {
     ##############################################
     # Step 2: Set system time
     ##############################################
-    date -s "$RTC_NEW_TIME" >/dev/null 2>&1
+    date -s "$RTC_NEW_TIME" > /dev/null 2>&1
     if [ $? -ne 0 ]; then
         log "[x] $test_name FAIL: cannot set system time."
         add_report "$test_name" "FAIL" "SET_SYS_TIME_FAIL"
@@ -75,7 +75,7 @@ run_RTC_write_test() {
     ##############################################
     # Step 3: Write system time to RTC
     ##############################################
-    hwclock -f "$dev_node" -w 2>/dev/null
+    hwclock -f "$dev_node" -w 2> /dev/null
     if [ $? -ne 0 ]; then
         log "[x] $test_name FAIL: cannot write RTC."
         add_report "$test_name" "FAIL" "RTC_WRITE_FAIL"
@@ -92,7 +92,7 @@ run_RTC_write_test() {
     ##############################################
     # Step 5: Read RTC again (simulate wakeup)
     ##############################################
-    NEW_TIME=$(hwclock -f "$dev_node" -r 2>/dev/null)
+    NEW_TIME=$(hwclock -f "$dev_node" -r 2> /dev/null)
     if [ $? -ne 0 ]; then
         log "[x] $test_name FAIL: cannot re-read RTC."
         add_report "$test_name" "FAIL" "RTC_REREAD_FAIL"
@@ -107,14 +107,14 @@ run_RTC_write_test() {
     # Remove timezone (e.g. +0000 / +08:00)
     RTC_SIMPLE=$(echo "$NEW_TIME" | cut -d+ -f1)
 
-    RTC_EPOCH=$(date -d "$RTC_SIMPLE" +%s 2>/dev/null)
+    RTC_EPOCH=$(date -d "$RTC_SIMPLE" +%s 2> /dev/null)
     if [ -z "$RTC_EPOCH" ]; then
         log "[x] $test_name FAIL: cannot parse RTC time."
         add_report "$test_name" "FAIL" "RTC_PARSE_FAIL"
         return 1
     fi
 
-    DIFF=$(( RTC_EPOCH - SET_EPOCH ))
+    DIFF=$((RTC_EPOCH - SET_EPOCH))
 
     log "[.] RTC time epoch : $RTC_EPOCH"
     log "[.] Time diff      : ${DIFF}s"
