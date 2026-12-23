@@ -38,6 +38,20 @@ adb_exec() {
     fi
 }
 
+mount_has_space() {
+    local path=$1 available
+    available=$(MSYS_NO_PATHCONV=1 adb_exec shell "su 0 sh -c \"df -k '$path'\"" 2> /dev/null |
+        awk 'NR > 1 {print $4; exit}')
+
+    case "$available" in
+        ''|*[!0-9]*)
+            return 1
+            ;;
+    esac
+
+    [ "$available" -gt 0 ]
+}
+
 check_adb() {
     if ! command -v adb > /dev/null 2>&1; then
         echo "ERROR: adb not found in PATH"
@@ -52,8 +66,7 @@ check_adb() {
 
 choose_mount() {
     local mounts
-    # For systems that do not support su -c, use sh -c with su
-    mounts=$(MSYS_NO_PATHCONV=1 adb_exec shell "ls /storage 2>/dev/null || su sh -c 'ls /storage'" | tr -d '\r')
+    mounts=$(MSYS_NO_PATHCONV=1 adb_exec shell "ls /storage 2>/dev/null || su 0 sh -c 'ls /storage'" | tr -d '\r')
 
     if [ -z "$mounts" ]; then
         echo "ERROR: /storage listing failed or permission denied" >&2
@@ -61,18 +74,27 @@ choose_mount() {
     fi
     echo -e "Detected mounts under /storage:\n$mounts" >&2
 
-    local choice
-    choice=$(printf "%s\n" "$mounts" | tr ' ' '\n' | grep -E '^[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}$' | head -n1 || true)
+    local candidates choice
+    candidates=$(printf "%s\n" "$mounts" | tr ' ' '\n' | grep -E '^[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}$' || true)
 
-    if [ -z "$choice" ]; then
-        choice=$(printf "%s\n" "$mounts" | tr ' ' '\n' | grep -Ev 'emulated|self|sdcard' | head -n1 || true)
+    if [ -z "$candidates" ]; then
+        candidates=$(printf "%s\n" "$mounts" | tr ' ' '\n' | grep -Ev 'emulated|self|sdcard' || true)
     fi
 
-    if [ -z "$choice" ]; then
-        choice=$(printf "%s\n" "$mounts" | tr ' ' '\n' | head -n1)
+    if [ -z "$candidates" ]; then
+        candidates=$(printf "%s\n" "$mounts" | tr ' ' '\n' | head -n1)
     fi
 
-    echo "$choice"
+    for choice in $candidates; do
+        [ -z "$choice" ] && continue
+        if mount_has_space "/storage/$choice"; then
+            echo "$choice"
+            return 0
+        fi
+    done
+
+    echo "ERROR: no detected /storage mount has free space" >&2
+    exit 4
 }
 
 main() {
@@ -109,17 +131,16 @@ main() {
 
     REMOTE_PATH="$REMOTE_DIR/$BASENAME"
     echo "Moving file to USB mount: $REMOTE_PATH"
-    # Use su sh -c or concatenate commands directly
-    MSYS_NO_PATHCONV=1 adb_exec shell "su sh -c \"cp '$TEMP_REMOTE_PATH' '$REMOTE_PATH' && rm '$TEMP_REMOTE_PATH'\""
+    MSYS_NO_PATHCONV=1 adb_exec shell "su 0 sh -c \"cp '$TEMP_REMOTE_PATH' '$REMOTE_PATH' && rm '$TEMP_REMOTE_PATH'\""
 
     echo "Reading back content from device:"
-    MSYS_NO_PATHCONV=1 adb_exec shell "su sh -c \"cat '${REMOTE_PATH}'\"" | tr -d '\r' || true
+    MSYS_NO_PATHCONV=1 adb_exec shell "su 0 sh -c \"cat '${REMOTE_PATH}'\"" | tr -d '\r' || true
 
     echo "Removing remote file"
-    MSYS_NO_PATHCONV=1 adb_exec shell "su sh -c \"rm '${REMOTE_PATH}'\""
+    MSYS_NO_PATHCONV=1 adb_exec shell "su 0 sh -c \"rm '${REMOTE_PATH}'\""
 
     echo "Verifying deletion"
-    if MSYS_NO_PATHCONV=1 adb_exec shell "su sh -c \"ls '$REMOTE_DIR/'\"" | tr -d '\r' | grep -q "^$BASENAME$"; then
+    if MSYS_NO_PATHCONV=1 adb_exec shell "su 0 sh -c \"ls '$REMOTE_DIR/'\"" | tr -d '\r' | grep -q "^$BASENAME$"; then
         echo "FAIL: file still present"
         rm -f "$TMPFILE"
         exit 6

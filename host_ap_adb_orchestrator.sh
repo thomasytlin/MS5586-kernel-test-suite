@@ -19,6 +19,7 @@ BAND="${ORCH_BAND:-2G}"
 SSID="${ORCH_SSID:-wifitest_2G}"
 PWD="${ORCH_PWD:-00000000}"
 AP_TIMEOUT=${ORCH_TIMEOUT:-60}
+KEEP_SECONDS=${ORCH_KEEP_SECONDS:-30}
 ADB_PORT=${ORCH_ADB_PORT:-55555}
 ORCH_FORCE_LOCAL=${ORCH_FORCE_LOCAL:-0}
 
@@ -196,11 +197,6 @@ get_dut_wifi_ip() {
         fi
     fi
 
-    ip_route=$(adb_exec shell ip route get 8.8.8.8 2> /dev/null | tr -d '\r' || true)
-    if [ -n "$ip_route" ]; then
-        ip=$(echo "$ip_route" | awk '/src/ {for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -n1)
-        [ -n "$ip" ] && echo "$ip" && return 0
-    fi
     return 1
 }
 
@@ -219,17 +215,29 @@ start_softap_on_dut() {
     local ssid=$2
     local pwd=$3
     echo "Starting SoftAP on DUT: band=$band ssid=$ssid"
+
+    echo "Promoting ADB shell to root for SoftAP..."
+    if ! adb_exec root; then
+        echo "ERROR: cannot promote ADB shell to root" >&2
+        return 1
+    fi
+    adb_exec wait-for-device
+    if [ "$(adb_exec shell id -u 2> /dev/null | tr -d '\r')" != "0" ]; then
+        echo "ERROR: ADB shell is not running as root" >&2
+        return 1
+    fi
+
     adb_exec shell svc wifi enable > /dev/null 2>&1 || true
     sleep 1
     case "$band" in
         2G)
-            adb_exec shell cmd wifi start-softap "$ssid" wpa2 "$pwd" -b 2 -w 20 > /dev/null 2>&1 || return 1
+            adb_exec shell cmd wifi start-softap "$ssid" wpa2 "$pwd" -b 2 -w 20 || return 1
             ;;
         5G)
-            adb_exec shell cmd wifi start-softap "$ssid" wpa2 "$pwd" -b 5 -w 80 > /dev/null 2>&1 || return 1
+            adb_exec shell cmd wifi start-softap "$ssid" wpa2 "$pwd" -b 5 -w 80 || return 1
             ;;
         6G)
-            adb_exec shell cmd wifi start-softap "$ssid" wpa3 "$pwd" -b 6 -w 160 > /dev/null 2>&1 || return 1
+            adb_exec shell cmd wifi start-softap "$ssid" wpa3 "$pwd" -b 6 -w 160 || return 1
             ;;
         *)
             echo "Unknown band: $band"
@@ -244,6 +252,15 @@ get_ap_iface() {
     $1=="Interface"{iface=$2}
     $1=="type" && $2=="AP"{print iface; exit}
   '
+}
+
+get_ap_ip() {
+    local ap_iface=$1
+    adb_exec shell ip -4 -o addr show dev "$ap_iface" 2> /dev/null |
+        tr -d '\r' |
+        awk '{print $4}' |
+        cut -d'/' -f1 |
+        head -n1
 }
 
 wait_for_ap_client_and_get_ips() {
@@ -342,6 +359,19 @@ try_adb_connect_with_retries() {
 
 stop_softap() {
     adb_exec shell cmd wifi stop-softap > /dev/null 2>&1 || true
+}
+
+disconnect_adb_tcp() {
+    local ip=$1
+    local label=$2
+    ip=$(clean_ip "$ip")
+    [ -n "$ip" ] || return 0
+
+    echo "Disconnecting ${label} ADB TCP: ${ip}:${ADB_PORT}"
+    if ! adb disconnect "${ip}:${ADB_PORT}"; then
+        echo "ERROR: failed to disconnect ${label} ADB TCP ${ip}:${ADB_PORT}" >&2
+        return 1
+    fi
 }
 
 parse_args() {
@@ -551,6 +581,25 @@ main() {
         fi
         echo "AP iface: $ap_iface"
 
+        SOFTAP_TARGET_IP=$(get_ap_ip "$ap_iface") || true
+        SOFTAP_TARGET_IP=$(clean_ip "${SOFTAP_TARGET_IP:-}")
+        if [ -n "$SOFTAP_TARGET_IP" ]; then
+            echo "SoftAP DUT IP: $SOFTAP_TARGET_IP"
+        else
+            echo "ERROR: cannot determine IP for AP interface $ap_iface" >&2
+            stop_softap
+            exit 6
+        fi
+
+        echo "Enabling ADB TCP on SoftAP DUT IP ${SOFTAP_TARGET_IP}:${ADB_PORT}"
+        if ! adb_exec tcpip "${ADB_PORT}"; then
+            echo "ERROR: failed to enable ADB TCP on port ${ADB_PORT}" >&2
+            stop_softap
+            exit 5
+        fi
+        adb_exec wait-for-device
+        sleep 1
+
         echo "Waiting up to ${AP_TIMEOUT}s for client(s) to connect to AP... (need ${ORCH_CLIENT_NUMBER:-1})"
         ips=$(wait_for_ap_client_and_get_ips "$ap_iface" "$AP_TIMEOUT" "${ORCH_CLIENT_NUMBER:-1}") || {
             echo "No client connected within timeout" >&2
@@ -560,27 +609,8 @@ main() {
 
         echo -e "Client IP(s) detected:\n$ips"
 
-        # Decide DUT IP to use for adb connect: prefer wired DUT_IP, else WIFI_IP
-        DUT_TARGET_IP="${DUT_IP:-${WIFI_IP:-}}"
-
-        # If still empty, try to get IP assigned to the AP interface (e.g. ap0)
-        if [ -z "$DUT_TARGET_IP" ] && [ -n "$ap_iface" ]; then
-            ap_ip=$(adb shell ip -4 -o addr show dev "$ap_iface" 2> /dev/null | tr -d '\r' | awk '{print $4}' | cut -d'/' -f1 | head -n1 || true)
-            if [ -n "$ap_ip" ]; then
-                DUT_TARGET_IP="$ap_ip"
-                echo "Using DUT IP from AP iface $ap_iface: $DUT_TARGET_IP"
-            fi
-        fi
-
-        # Ensure DUT adbd listens on TCP port BEFORE clients attempt to connect
-        if [ -n "$DUT_TARGET_IP" ]; then
-            DUT_TARGET_IP=$(clean_ip "$DUT_TARGET_IP")
-            echo "Setting DUT adbd to listen on TCP port ${ADB_PORT} (adb tcpip ${ADB_PORT})"
-            adb_exec tcpip "${ADB_PORT}" > /dev/null 2>&1 || true
-            sleep 1
-        else
-            echo "Warning: no DUT IP available to set adbd tcpip" >&2
-        fi
+        # Use the AP IP for client-side SoftAP ADB connections.
+        DUT_TARGET_IP="$SOFTAP_TARGET_IP"
 
         # Trigger client-side adb connect
         if [ "${ORCH_FORCE_LOCAL:-0}" -eq 1 ]; then
@@ -640,6 +670,10 @@ main() {
             echo "No adb connections to DUT detected within timeout."
         fi
 
+        echo "Keeping SoftAP and client connection for ${KEEP_SECONDS}s..."
+        sleep "$KEEP_SECONDS"
+        disconnect_adb_tcp "${DUT_IP:-}" "wired"
+        disconnect_adb_tcp "$SOFTAP_TARGET_IP" "SoftAP"
         stop_softap
         echo "Done."
     else
@@ -650,6 +684,9 @@ main() {
         else
             echo "No adb connections to DUT detected within timeout."
         fi
+        echo "Keeping wired ADB connection for ${KEEP_SECONDS}s..."
+        sleep "$KEEP_SECONDS"
+        disconnect_adb_tcp "${DUT_IP:-}" "wired"
         echo "Done."
     fi
 }
